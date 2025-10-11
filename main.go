@@ -15,6 +15,7 @@ func main() {
 		log.Printf("Warning: .env file not found: %v", err)
 	}
 
+	// Load environment configuration
 	cfg := config.LoadConfig()
 	fmt.Println(cfg.GetDBURL())
 	fmt.Println(cfg.GetRabbitMQURL())
