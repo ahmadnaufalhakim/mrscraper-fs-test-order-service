@@ -24,7 +24,7 @@ type Config struct {
 func LoadConfig() *Config {
 	return &Config{
 		Host: getEnv("HOST", "0.0.0.0"),
-		Port: getEnv("PORT", "4000"),
+		Port: getEnv("PORT", "5000"),
 
 		DBHost: getEnv("DATABASE_HOST", "postgres"),
 		DBPort: getEnv("DATABASE_PORT", "5432"),
