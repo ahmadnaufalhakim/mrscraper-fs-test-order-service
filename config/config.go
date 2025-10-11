@@ -8,6 +8,7 @@ import (
 type Config struct {
 	Host         string
 	Port         string
+	DBType       string
 	DBHost       string
 	DBPort       string
 	DBUser       string
@@ -26,6 +27,7 @@ func LoadConfig() *Config {
 		Host: getEnv("HOST", "0.0.0.0"),
 		Port: getEnv("PORT", "5000"),
 
+		DBType: getEnv("DATABASE_TYPE", "postgresql"),
 		DBHost: getEnv("DATABASE_HOST", "postgres"),
 		DBPort: getEnv("DATABASE_PORT", "5432"),
 		DBUser: getEnv("DATABASE_USERNAME", "root"),
@@ -51,7 +53,8 @@ func getEnv(key, defaultValue string) string {
 
 func (c *Config) GetDBURL() string {
 	return fmt.Sprintf(
-		"postgresql://%s:%s@%s:%s/%s",
+		"%s://%s:%s@%s:%s/%s",
+		c.DBType,
 		c.DBUser, c.DBPass,
 		c.DBHost, c.DBPort,
 		c.DBName,
