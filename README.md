@@ -4,7 +4,7 @@ A **Golang** microservice for managing customer orders with caching and event-dr
 
 ## Architecture
 
-This microservice is build with:
+This microservice is built with:
 - **Gin** - Golang HTTP framework for building REST APIs
 - **GORM** - ORM for database operations
 - **PostgreSQL** - Primary database
