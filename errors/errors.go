@@ -10,6 +10,14 @@ func (e *ProductNotFoundError) Error() string {
 	return fmt.Sprintf("Product with id=%d not found", e.ProductID)
 }
 
+type ProductOutOfStockError struct {
+	ProductID uint
+}
+
+func (e *ProductOutOfStockError) Error() string {
+	return fmt.Sprintf("Product with id=%d is out of stock", e.ProductID)
+}
+
 type ProductServiceError struct {
 	StatusCode int
 	Message    string
