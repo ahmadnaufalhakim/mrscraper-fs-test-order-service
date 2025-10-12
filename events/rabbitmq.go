@@ -42,15 +42,8 @@ func NewRabbitMQ(url string) (RabbitMQ, error) {
 		return nil, err
 	}
 
-	return &rabbitMQ{
-		conn:    conn,
-		channel: channel,
-	}, nil
-}
-
-func (r *rabbitMQ) PublishOrderCreated(order *models.Order) error {
 	// Declare queue
-	_, err := r.channel.QueueDeclare(
+	_, err = channel.QueueDeclare(
 		"order.queue",
 		true,
 		false,
@@ -59,11 +52,11 @@ func (r *rabbitMQ) PublishOrderCreated(order *models.Order) error {
 		nil,
 	)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// Bind the queue to `order-service`'s exchange
-	err = r.channel.QueueBind(
+	err = channel.QueueBind(
 		"order.queue",
 		"order.created",
 		"order.events",
@@ -71,9 +64,16 @@ func (r *rabbitMQ) PublishOrderCreated(order *models.Order) error {
 		nil,
 	)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
+	return &rabbitMQ{
+		conn:    conn,
+		channel: channel,
+	}, nil
+}
+
+func (r *rabbitMQ) PublishOrderCreated(order *models.Order) error {
 	// Create event payload with pattern
 	message := map[string]any{
 		"pattern": "order.created",
