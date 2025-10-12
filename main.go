@@ -11,6 +11,7 @@ import (
 	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/repository"
 	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/services"
 	"github.com/gin-gonic/gin"
+	"github.com/go-redis/redis/v8"
 	"github.com/joho/godotenv"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -36,6 +37,11 @@ func main() {
 	// Auto Migrate
 	db.AutoMigrate(&models.Order{})
 
+	// Initialize Redis
+	rdb := redis.NewClient(&redis.Options{
+		Addr: cfg.GetRedisURL(),
+	})
+
 	// Initialize RabbitMQ connection
 	rabbitMQ, err := events.NewRabbitMQ(cfg.GetRabbitMQURL())
 	if err != nil {
@@ -44,11 +50,12 @@ func main() {
 	defer rabbitMQ.Close()
 
 	// Initialize repository, service, and handler
-	orderRepo := repository.NewOrderRepository(db)
+	orderRepo := repository.NewOrderRepository(db, rdb)
 	orderService := services.NewOrderService(orderRepo, rabbitMQ)
 	orderHandler := handlers.NewOrderHandler(orderService)
 
 	// Setup Gin router
+	gin.SetMode(cfg.GinMode)
 	r := gin.Default()
 
 	// Setup routes
