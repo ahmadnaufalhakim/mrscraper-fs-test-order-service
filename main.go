@@ -6,6 +6,11 @@ import (
 
 	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/config"
 	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/events"
+	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/handlers"
+	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/models"
+	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/repository"
+	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/services"
+	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -28,7 +33,8 @@ func main() {
 	if err != nil {
 		log.Fatal("Failed to connect to PostgreSQL: ", err)
 	}
-	fmt.Printf("%+v\n", db)
+	// Auto Migrate
+	db.AutoMigrate(&models.Order{})
 
 	// Initialize RabbitMQ connection
 	rabbitMQ, err := events.NewRabbitMQ(cfg.GetRabbitMQURL())
@@ -37,5 +43,18 @@ func main() {
 	}
 	defer rabbitMQ.Close()
 
-	fmt.Printf("%+v\n", rabbitMQ)
+	// Initialize repository, service, and handler
+	orderRepo := repository.NewOrderRepository(db)
+	orderService := services.NewOrderService(orderRepo, rabbitMQ)
+	orderHandler := handlers.NewOrderHandler(orderService)
+
+	// Setup Gin router
+	r := gin.Default()
+
+	// Setup routes
+	r.POST("/orders", orderHandler.CreateOrder)
+	r.GET("/orders/product/:productId", orderHandler.GetOrdersByProductID)
+
+	// Start Gin server
+	r.Run(cfg.GetAppURL())
 }
