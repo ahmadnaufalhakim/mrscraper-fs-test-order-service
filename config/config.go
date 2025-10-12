@@ -6,6 +6,7 @@ import (
 )
 
 type Config struct {
+	GinMode      string
 	Host         string
 	Port         string
 	DBType       string
@@ -24,8 +25,9 @@ type Config struct {
 
 func LoadConfig() *Config {
 	return &Config{
-		Host: getEnv("HOST", "0.0.0.0"),
-		Port: getEnv("PORT", "5000"),
+		GinMode: getEnv("GIN_MODE", "debug"),
+		Host:    getEnv("HOST", "0.0.0.0"),
+		Port:    getEnv("PORT", "5000"),
 
 		DBType: getEnv("DATABASE_TYPE", "postgresql"),
 		DBHost: getEnv("DATABASE_HOST", "postgres"),
@@ -71,7 +73,7 @@ func (c *Config) GetRabbitMQURL() string {
 
 func (c *Config) GetRedisURL() string {
 	return fmt.Sprintf(
-		"redis://%s:%s",
+		"%s:%s",
 		c.RedisHost, c.RedisPort,
 	)
 }
