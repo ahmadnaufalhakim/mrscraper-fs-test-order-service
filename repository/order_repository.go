@@ -29,7 +29,30 @@ func NewOrderRepository(db *gorm.DB, redis *redis.Client) OrderRepository {
 }
 
 func (r *orderRepository) Create(order *models.Order) error {
-	return r.db.Create(order).Error
+	ctx := context.Background()
+
+	if err := r.db.Create(order).Error; err != nil {
+		return err
+	}
+
+	cacheKey := getCacheKey(order.ProductID)
+
+	// Update the cache if it exists
+	cachedOrders, err := r.redis.Get(ctx, cacheKey).Result()
+	if err == nil {
+		var orders []models.Order
+		if err := json.Unmarshal([]byte(cachedOrders), &orders); err == nil {
+			orders = append(orders, *order)
+			if updatedJSON, err := json.Marshal(orders); err == nil {
+				r.redis.Set(ctx, cacheKey, updatedJSON, 15*time.Minute)
+				return nil
+			}
+		}
+	}
+
+	// If the cache doesn't exist or update failed, delete the cache key
+	r.redis.Del(ctx, cacheKey)
+	return nil
 }
 
 func (r *orderRepository) GetByProductID(productID uint) ([]models.Order, error) {
