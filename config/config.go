@@ -75,3 +75,10 @@ func (c *Config) GetRedisURL() string {
 		c.RedisHost, c.RedisPort,
 	)
 }
+
+func (c *Config) GetAppURL() string {
+	return fmt.Sprintf(
+		"%s:%s",
+		c.Host, c.Port,
+	)
+}
