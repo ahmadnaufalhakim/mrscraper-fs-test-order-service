@@ -1,9 +1,12 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
+
+	productErrors "github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/errors"
 
 	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/models"
 	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/services"
@@ -27,10 +30,35 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		return
 	}
 
-	//TODO: add error handling for non-existent productID
-
 	if err := h.service.CreateOrder(&order); err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		var productNotFoundErr *productErrors.ProductNotFoundError
+		if errors.As(err, &productNotFoundErr) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"message": "Failed to create order",
+				"error":   err.Error(),
+			})
+			return
+		}
+
+		var productServiceErr *productErrors.ProductServiceError
+		if errors.As(err, &productServiceErr) {
+			statusCode := http.StatusInternalServerError
+			if productServiceErr.StatusCode >= 400 && productServiceErr.StatusCode < 500 {
+				statusCode = http.StatusBadRequest
+			} else if productServiceErr.StatusCode >= 500 {
+				statusCode = http.StatusServiceUnavailable
+			}
+
+			c.JSON(statusCode, gin.H{
+				"message": "Product service error",
+				"error":   err.Error(),
+			})
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"message": "Internal server error",
+			"error":   err.Error(),
+		})
 		return
 	}
 

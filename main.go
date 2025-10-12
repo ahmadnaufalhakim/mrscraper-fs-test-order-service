@@ -51,7 +51,8 @@ func main() {
 
 	// Initialize repository, service, and handler
 	orderRepo := repository.NewOrderRepository(db, rdb)
-	orderService := services.NewOrderService(orderRepo, rabbitMQ)
+	productRepo := repository.NewProductRepository(cfg.ProductServiceURL)
+	orderService := services.NewOrderService(orderRepo, productRepo, rabbitMQ)
 	orderHandler := handlers.NewOrderHandler(orderService)
 
 	// Setup Gin router
