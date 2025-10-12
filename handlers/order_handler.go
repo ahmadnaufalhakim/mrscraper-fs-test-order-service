@@ -40,6 +40,15 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 			return
 		}
 
+		var productOutOfStockError *productErrors.ProductOutOfStockError
+		if errors.As(err, &productOutOfStockError) {
+			c.JSON(http.StatusConflict, gin.H{
+				"message": "Failed to create order",
+				"error":   err.Error(),
+			})
+			return
+		}
+
 		var productServiceErr *productErrors.ProductServiceError
 		if errors.As(err, &productServiceErr) {
 			statusCode := http.StatusInternalServerError

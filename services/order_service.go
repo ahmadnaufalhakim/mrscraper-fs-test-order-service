@@ -30,7 +30,7 @@ func NewOrderService(
 
 func (s *OrderService) CreateOrder(order *models.Order) error {
 	// Fetch product info from `product-service`
-	_, err := s.productRepo.GetByID(order.ProductID)
+	product, err := s.productRepo.GetByID(order.ProductID)
 	if err != nil {
 		var productNotFoundErr *productErrors.ProductNotFoundError
 		if errors.As(err, &productNotFoundErr) {
@@ -45,12 +45,20 @@ func (s *OrderService) CreateOrder(order *models.Order) error {
 		return fmt.Errorf("unknown error while verifying product: %w", err)
 	}
 
+	if product.Quantity <= 0 {
+		return &productErrors.ProductOutOfStockError{
+			ProductID: order.ProductID,
+		}
+	}
+
 	err = s.orderRepo.Create(order)
 	if err != nil {
 		return err
 	}
 
-	//TODO: publish order created event here
+	if err := s.rabbitMQ.PublishOrderCreated(order); err != nil {
+		fmt.Printf("Failed to publish order created event: %v\n", err)
+	}
 
 	return nil
 }

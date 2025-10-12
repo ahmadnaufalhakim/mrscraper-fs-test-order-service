@@ -1,6 +1,9 @@
 package events
 
 import (
+	"encoding/json"
+
+	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/models"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
@@ -20,10 +23,82 @@ func NewRabbitMQ(url string) (*RabbitMQ, error) {
 		return nil, err
 	}
 
+	// Create `order-service`'s exchange
+	err = channel.ExchangeDeclare(
+		"order.events",
+		"topic",
+		true,
+		false,
+		false,
+		false,
+		nil,
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	return &RabbitMQ{
 		conn:    conn,
 		channel: channel,
 	}, nil
+}
+
+func (r *RabbitMQ) PublishOrderCreated(order *models.Order) error {
+	// Declare queue
+	_, err := r.channel.QueueDeclare(
+		"order.queue",
+		true,
+		false,
+		false,
+		false,
+		nil,
+	)
+	if err != nil {
+		return err
+	}
+
+	// Bind the queue to `order-service`'s exchange
+	err = r.channel.QueueBind(
+		"order.queue",
+		"order.created",
+		"order.events",
+		false,
+		nil,
+	)
+	if err != nil {
+		return err
+	}
+
+	// Create event payload with pattern
+	message := map[string]any{
+		"pattern": "order.created",
+		"data": models.OrderCreatedEvent{
+			OrderID:    order.ID,
+			ProductID:  order.ProductID,
+			TotalPrice: order.TotalPrice,
+			Quantity:   1, // prototype
+			Status:     order.Status,
+		},
+	}
+
+	// Convert to JSON
+	body, err := json.Marshal(message)
+	if err != nil {
+		return err
+	}
+
+	// Publish to RabbitMQ
+	return r.channel.Publish(
+		"order.events",
+		"order.created",
+		false,
+		false,
+		amqp.Publishing{
+			ContentType: "application/json",
+			Type:        "order.created",
+			Body:        body,
+		},
+	)
 }
 
 func (r *RabbitMQ) Close() {
