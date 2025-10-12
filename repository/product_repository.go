@@ -9,17 +9,21 @@ import (
 	"github.com/ahmadnaufalhakim/mrscraper-fs-test-order-service/models"
 )
 
-type ProductRepository struct {
+type ProductRepository interface {
+	GetByID(productID uint) (*models.Product, error)
+}
+
+type productRepository struct {
 	baseURL string
 }
 
-func NewProductRepository(baseURL string) *ProductRepository {
-	return &ProductRepository{
+func NewProductRepository(baseURL string) ProductRepository {
+	return &productRepository{
 		baseURL: baseURL,
 	}
 }
 
-func (r *ProductRepository) GetByID(productID uint) (*models.Product, error) {
+func (r *productRepository) GetByID(productID uint) (*models.Product, error) {
 	resp, err := http.Get(fmt.Sprintf("%s/products/%d", r.baseURL, productID))
 	if err != nil {
 		return nil, &errors.ProductServiceError{

@@ -11,15 +11,15 @@ import (
 )
 
 type OrderService struct {
-	orderRepo   *repository.OrderRepository
-	productRepo *repository.ProductRepository
-	rabbitMQ    *events.RabbitMQ
+	orderRepo   repository.OrderRepository
+	productRepo repository.ProductRepository
+	rabbitMQ    events.RabbitMQ
 }
 
 func NewOrderService(
-	orderRepo *repository.OrderRepository,
-	productRepo *repository.ProductRepository,
-	rabbitMQ *events.RabbitMQ,
+	orderRepo repository.OrderRepository,
+	productRepo repository.ProductRepository,
+	rabbitMQ events.RabbitMQ,
 ) *OrderService {
 	return &OrderService{
 		orderRepo:   orderRepo,

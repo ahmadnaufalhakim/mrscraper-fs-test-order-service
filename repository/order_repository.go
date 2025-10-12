@@ -11,23 +11,28 @@ import (
 	"gorm.io/gorm"
 )
 
-type OrderRepository struct {
+type OrderRepository interface {
+	Create(order *models.Order) error
+	GetByProductID(productID uint) ([]models.Order, error)
+}
+
+type orderRepository struct {
 	db    *gorm.DB
 	redis *redis.Client
 }
 
-func NewOrderRepository(db *gorm.DB, redis *redis.Client) *OrderRepository {
-	return &OrderRepository{
+func NewOrderRepository(db *gorm.DB, redis *redis.Client) OrderRepository {
+	return &orderRepository{
 		db:    db,
 		redis: redis,
 	}
 }
 
-func (r *OrderRepository) Create(order *models.Order) error {
+func (r *orderRepository) Create(order *models.Order) error {
 	return r.db.Create(order).Error
 }
 
-func (r *OrderRepository) GetByProductID(productID uint) ([]models.Order, error) {
+func (r *orderRepository) GetByProductID(productID uint) ([]models.Order, error) {
 	// Try getting from cache
 	ctx := context.Background()
 	cacheKey := getCacheKey(productID)

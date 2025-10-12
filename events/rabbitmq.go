@@ -7,12 +7,17 @@ import (
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
-type RabbitMQ struct {
+type RabbitMQ interface {
+	PublishOrderCreated(order *models.Order) error
+	Close()
+}
+
+type rabbitMQ struct {
 	conn    *amqp.Connection
 	channel *amqp.Channel
 }
 
-func NewRabbitMQ(url string) (*RabbitMQ, error) {
+func NewRabbitMQ(url string) (RabbitMQ, error) {
 	conn, err := amqp.Dial(url)
 	if err != nil {
 		return nil, err
@@ -37,13 +42,13 @@ func NewRabbitMQ(url string) (*RabbitMQ, error) {
 		return nil, err
 	}
 
-	return &RabbitMQ{
+	return &rabbitMQ{
 		conn:    conn,
 		channel: channel,
 	}, nil
 }
 
-func (r *RabbitMQ) PublishOrderCreated(order *models.Order) error {
+func (r *rabbitMQ) PublishOrderCreated(order *models.Order) error {
 	// Declare queue
 	_, err := r.channel.QueueDeclare(
 		"order.queue",
@@ -101,7 +106,7 @@ func (r *RabbitMQ) PublishOrderCreated(order *models.Order) error {
 	)
 }
 
-func (r *RabbitMQ) Close() {
+func (r *rabbitMQ) Close() {
 	if r.channel != nil {
 		r.channel.Close()
 	}
