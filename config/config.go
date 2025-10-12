@@ -6,21 +6,22 @@ import (
 )
 
 type Config struct {
-	GinMode      string
-	Host         string
-	Port         string
-	DBType       string
-	DBHost       string
-	DBPort       string
-	DBUser       string
-	DBPass       string
-	DBName       string
-	RedisHost    string
-	RedisPort    string
-	RabbitMQHost string
-	RabbitMQPort string
-	RabbitMQUser string
-	RabbitMQPass string
+	GinMode           string
+	Host              string
+	Port              string
+	ProductServiceURL string
+	DBType            string
+	DBHost            string
+	DBPort            string
+	DBUser            string
+	DBPass            string
+	DBName            string
+	RedisHost         string
+	RedisPort         string
+	RabbitMQHost      string
+	RabbitMQPort      string
+	RabbitMQUser      string
+	RabbitMQPass      string
 }
 
 func LoadConfig() *Config {
@@ -28,6 +29,8 @@ func LoadConfig() *Config {
 		GinMode: getEnv("GIN_MODE", "debug"),
 		Host:    getEnv("HOST", "0.0.0.0"),
 		Port:    getEnv("PORT", "5000"),
+
+		ProductServiceURL: getEnv("PRODUCT_SERVICE_URL", "http://product-service:4000"),
 
 		DBType: getEnv("DATABASE_TYPE", "postgresql"),
 		DBHost: getEnv("DATABASE_HOST", "postgres"),
